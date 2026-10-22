@@ -23,20 +23,20 @@ your files by clicking, watch system resources live, and drop into a real termin
 
 ## What it does today
 
-- 🗂️ **Visual file explorer** for the WSL2 filesystem — browse, sort, and pin favorite folders.
+-  **Visual file explorer** for the WSL2 filesystem — browse, sort, and pin favorite folders.
   
-- 👀 **File viewer & editor** — preview images, PDFs, and Word docs; edit text files in place.
+-  **File viewer & editor** — preview images, PDFs, and Word docs; edit text files in place.
 
-- 🖥️ **Integrated real terminal** — a true pseudo-terminal (ConPTY) for `curl`, `dnf`, `docker`, etc.,
+- **Integrated real terminal** — a true pseudo-terminal (ConPTY) for `curl`, `dnf`, `docker`, etc.,
   with working `Ctrl-C` and live progress output. (Heavy TUIs like `vim`/`htop` are intentionally out of scope.)
 
-- 📊 **Live system stats** — CPU, memory, and disk usage of the running distro.
+- **Live system stats** — CPU, memory, and disk usage of the running distro.
   
-- 🧑‍🤝‍🧑 **Multi-distro & multi-user** — switch distros/users and run elevated (`sudo`) actions.
+-  **Multi-distro & multi-user** — switch distros/users and run elevated (`sudo`) actions.
 
-- 🎨 **Personalization** — custom backgrounds and a tidy, glassy UI.
+-  **Personalization** — custom backgrounds and a tidy, glassy UI.
 
-- 🧹**Storage Cleaner/Janitor** — a visual utility to reclaim space, since the WSL2 `.vhdx`
+- **Storage Cleaner/Janitor** — a visual utility to reclaim space, since the WSL2 `.vhdx`
    disk image can grow very large over time.
 
 ## Getting started
