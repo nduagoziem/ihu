@@ -79,7 +79,7 @@ jobs:
             $env:GOARCH = $goArch
             $env:CGO_ENABLED = "1"
             $ldflags = "-H windowsgui -s -w -X main.currentVersion=$tag"
-            go build -ldflags "$ldflags" -o "$sourceDir/$binary.exe" .
+            go build -tags production -ldflags "$ldflags" -o "$sourceDir/$binary.exe" .
 
             Copy-Item -Path "README.md" -Destination "$sourceDir/README.md" -Force
             Copy-Item -Path "COPYING" -Destination "$sourceDir/COPYING" -Force
