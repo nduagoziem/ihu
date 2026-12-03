@@ -78,7 +78,7 @@ jobs:
             $env:GOOS = "windows"
             $env:GOARCH = $goArch
             $env:CGO_ENABLED = "1"
-            $ldflags = "-s -w -X main.currentVersion=$tag"
+            $ldflags = "-H windowsgui -s -w -X main.currentVersion=$tag"
             go build -ldflags "$ldflags" -o "$sourceDir/$binary.exe" .
 
             Copy-Item -Path "README.md" -Destination "$sourceDir/README.md" -Force
