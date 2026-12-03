@@ -64,10 +64,33 @@ func (t *Terminal) Start(distro, user, cwd string, elevated bool, cols, rows int
 		return err
 	}
 
+	// The waiter needs its own handle because Stop can close the original.
+	var exitHandle windows.Handle
+	self := windows.CurrentProcess()
+	if err := windows.DuplicateHandle(self, p.procPI.Process, self, &exitHandle, windows.SYNCHRONIZE, false, 0); err != nil {
+		p.close()
+		return fmt.Errorf("watch terminal process: %w", err)
+	}
 	t.pty = p
 	t.running = true
 	go t.readLoop(p)
+	go t.waitForExit(p, exitHandle)
 	return nil
+}
+
+func (t *Terminal) waitForExit(p *conPTY, handle windows.Handle) {
+	defer windows.CloseHandle(handle)
+	if result, err := windows.WaitForSingleObject(handle, windows.INFINITE); err != nil || result != windows.WAIT_OBJECT_0 {
+		return
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.pty == p {
+		// ConPTY holds the output pipe open even after wsl.exe exits.
+		// Close it so readLoop can drain the final output, then send EventExit.
+		p.closePseudoConsole()
+	}
 }
 
 // Write forwards raw bytes (keystrokes, including Ctrl-C as 0x03) to the shell.
@@ -119,14 +142,13 @@ func (t *Terminal) readLoop(p *conPTY) {
 	}
 
 	t.mu.Lock()
+	defer t.mu.Unlock()
 	if t.pty == p {
 		p.close()
 		t.pty = nil
 		t.running = false
+		t.app.Event.Emit(EventExit)
 	}
-	t.mu.Unlock()
-
-	t.app.Event.Emit(EventExit)
 }
 
 // buildArgs assembles the wsl.exe argument vector (argv[0] included) mirroring

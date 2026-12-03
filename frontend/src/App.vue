@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Download, Loader2, X, RefreshCw } from '@lucide/vue'
-import { GetConfig, ListDistros, ListUsers, DefaultHomePath, ListDir, ReadFile, ReadFileBase64, RunWSLCommand, CheckForUpdate, InstallUpdate, RestartApp, AppVersion, TerminalStart, TerminalWrite, TerminalResize, TerminalStop } from '../bindings/ihu/app'
+import { GetConfig, SetBackground, TogglePinnedFolder, HomePath, DefaultHomePath, GetStats, CheckForUpdate, InstallUpdate, RestartApp } from '../bindings/ihu/app'
 import { useToast } from './composables/useToast'
 import ToastStack from './components/ToastStack.vue'
 import SystemStats from './components/SystemStats.vue'
@@ -147,26 +147,23 @@ function onNavKey(e) {
 const history = ref([])
 const historyIndex = ref(-1)
 function navigateTo(path) {
-  if (path === cwd.value) return
-  if (historyIndex.value < history.value.length - 1) {
-    history.value = history.value.slice(0, historyIndex.value + 1)
-  }
-  history.value.push(cwd.value)
+  if (!path || path === cwd.value) return
+  history.value.splice(historyIndex.value + 1, history.value.length, path)
   historyIndex.value = history.value.length - 1
   cwd.value = path
 }
 function navigateBack() {
-  if (historyIndex.value < 0) return
-  cwd.value = history.value[historyIndex.value]
+  if (!canGoBack.value) return
   historyIndex.value--
+  cwd.value = history.value[historyIndex.value]
 }
 function navigateForward() {
-  if (historyIndex.value >= history.value.length - 2) return
+  if (!canGoForward.value) return
   historyIndex.value++
-  cwd.value = history.value[historyIndex.value + 1]
+  cwd.value = history.value[historyIndex.value]
 }
-const canGoBack = computed(() => historyIndex.value >= 0)
-const canGoForward = computed(() => historyIndex.value < history.value.length - 2)
+const canGoBack = computed(() => historyIndex.value > 0)
+const canGoForward = computed(() => historyIndex.value < history.value.length - 1)
 
 function openInEditor(file) {
   editorFile.value = file

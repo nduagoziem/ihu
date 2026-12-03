@@ -68,9 +68,12 @@ async function load() {
 async function loadPdf() {
   const b64 = await readBase64(props.file.path)
   if (!b64) { error.value = 'Could not read PDF.'; return }
-  const { default: pdfjsLib } = await import('pdfjs-dist')
+  const [pdfjsLib, { default: workerSrc }] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ])
   const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+  pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc
   const pdf = await pdfjsLib.getDocument({ data }).promise
   const pages = []
   for (let i = 1; i <= pdf.numPages; i++) {

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { ChevronLeft, ChevronRight, ChevronDown, Check, Home, Eye, RefreshCw, Image as ImageIcon, Terminal, BookOpen, Shield, HardDriveDownload, Download, Loader2 } from '@lucide/vue'
-import { ListDistros, ListUsers, SetDefaultLinuxDistro, TogglePinnedFolder, SetBackground, HomePath, DefaultHomePath, ListDir, ReadFile, ReadFileBase64, RunWSLCommand, CheckForUpdate, InstallUpdate, RestartApp, AppVersion, ReclaimSpace, GetStats, GetConfig } from '../../bindings/ihu/app'
+import { ListDistros, ListUsers, SetDefaultLinuxDistro, HomePath } from '../../bindings/ihu/app'
 import { useToast } from '../composables/useToast'
 
 const props = defineProps({

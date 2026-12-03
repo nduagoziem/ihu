@@ -3,6 +3,8 @@ package boot
 import (
 	"os/exec"
 	"syscall"
+
+	"golang.org/x/sys/windows"
 )
 
 // HideTerminalApps disables a terminal window from popping up when the app is launched or used.
@@ -11,5 +13,10 @@ import (
 //
 // Better to keep them hidden and let the app manage them in the background.
 func HideTerminalApps(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	cmd.SysProcAttr.HideWindow = true
+	// Pipe-backed helpers do not need a console. The interactive terminal uses ConPTY instead.
+	cmd.SysProcAttr.CreationFlags |= windows.CREATE_NO_WINDOW
 }

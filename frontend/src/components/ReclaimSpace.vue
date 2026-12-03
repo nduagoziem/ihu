@@ -21,6 +21,12 @@ const isRunning = computed(() => phase.value === 'running')
 const distroLabel = computed(() => props.distro || 'default')
 
 const PROGRESS_EVENT = 'janitor:progress'
+let unsubscribeProgress
+
+function stopListening() {
+  unsubscribeProgress?.()
+  unsubscribeProgress = undefined
+}
 
 async function pushLog(line) {
   log.value.push(line)
@@ -29,13 +35,14 @@ async function pushLog(line) {
 }
 
 async function start() {
+  if (isRunning.value) return
   phase.value = 'running'
   log.value = []
   result.value = null
   errorMsg.value = ''
   emit('busy', true)
 
-  const unsubscribe = Events.On(PROGRESS_EVENT, (msg) => { pushLog(msg) })
+  unsubscribeProgress = Events.On(PROGRESS_EVENT, ({ data }) => { pushLog(data) })
 
   try {
     const res = await ReclaimSpace(props.distro || '')
@@ -45,7 +52,7 @@ async function start() {
     errorMsg.value = String(e?.message || e || 'unknown error')
     phase.value = 'error'
   } finally {
-    unsubscribe()
+    stopListening()
     emit('busy', false)
   }
 }
@@ -60,9 +67,7 @@ function retry() {
   phase.value = 'confirm'
 }
 
-onBeforeUnmount(() => {
-  unsubscribe()
-})
+onBeforeUnmount(stopListening)
 
 function humanBytes(n) {
   if (!n || n <= 0) return '0 B'

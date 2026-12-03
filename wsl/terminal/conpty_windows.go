@@ -135,6 +135,13 @@ func (c *conPTY) resize(cols, rows int16) error {
 	return windows.ResizePseudoConsole(c.hpc, windows.Coord{X: cols, Y: rows})
 }
 
+func (c *conPTY) closePseudoConsole() {
+	if c.hpc != 0 {
+		windows.ClosePseudoConsole(c.hpc)
+		c.hpc = 0
+	}
+}
+
 // close tears everything down: input pipe, pseudoconsole, child process, output
 // pipe, attribute list, and the process/thread handles. Idempotent-ish; intended
 // to be called once.
@@ -142,10 +149,7 @@ func (c *conPTY) close() {
 	if c.inW != nil {
 		c.inW.Close()
 	}
-	if c.hpc != 0 {
-		windows.ClosePseudoConsole(c.hpc)
-		c.hpc = 0
-	}
+	c.closePseudoConsole()
 	if c.procPI.Process != 0 {
 		windows.TerminateProcess(c.procPI.Process, 0)
 	}

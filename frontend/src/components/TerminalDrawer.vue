@@ -1,3 +1,14 @@
+<script>
+// The Go service owns one terminal. Finish stopping it before a reopened drawer starts another.
+let sessionOperation = Promise.resolve()
+
+function queueSessionOperation(operation) {
+  const next = sessionOperation.then(operation)
+  sessionOperation = next.catch(() => {})
+  return next
+}
+</script>
+
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { X, Trash2, RotateCw } from '@lucide/vue'
@@ -21,6 +32,8 @@ const exited = ref(false)
 let term = null
 let fit = null
 let resizeObserver = null
+let unsubscribeData
+let unsubscribeExit
 let disposed = false
 
 const effectiveUser = computed(() => (props.superUser || props.user === 'root') ? 'root' : props.user)
@@ -54,16 +67,14 @@ onMounted(async () => {
   fit.fit()
 
   // Keystrokes (including Ctrl-C as 0x03) flow straight to the pseudoconsole.
-  term.onData((d) => { TerminalWrite(d).catch(() => {}) })
-
-  // Pseudoconsole output — raw ANSI/VT bytes — written verbatim to xterm.
-  const unsubscribeData = Events.On('terminal:data', (chunk) => { term?.write(chunk) })
-  const unsubscribeExit = Events.On('terminal:exit', () => {
-    exited.value = true
-    term?.write('\r\n\x1b[2m[process exited]\x1b[0m\r\n')
+  term.onData((data) => {
+    queueSessionOperation(() => {
+      if (!disposed && !exited.value) return TerminalWrite(data)
+    }).catch(() => {})
   })
 
   await startSession()
+  if (disposed) return
 
   resizeObserver = new ResizeObserver(() => doFit())
   resizeObserver.observe(termEl.value)
@@ -73,30 +84,41 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   disposed = true
-  unsubscribeData()
-  unsubscribeExit()
+  unsubscribeData?.()
+  unsubscribeExit?.()
   resizeObserver?.disconnect()
-  TerminalStop().catch(() => {})
+  queueSessionOperation(TerminalStop).catch(() => {})
   term?.dispose()
   term = null
 })
 
-async function startSession() {
+function startSession() {
   exited.value = false
-  const { cols, rows } = term
-  try {
-    await TerminalStart(
-      props.distro || '',
-      props.user || '',
-      props.cwd || '',
-      props.superUser || props.user === 'root',
-      cols,
-      rows,
-    )
-  } catch (e) {
-    term?.write(`\r\n\x1b[31m${String(e?.message || e)}\x1b[0m\r\n`)
-    exited.value = true
-  }
+  return queueSessionOperation(async () => {
+    if (disposed) return
+    if (!unsubscribeData) {
+      // Subscribe after the previous drawer has stopped, but before the shell can emit output.
+      unsubscribeData = Events.On('terminal:data', ({ data }) => { term?.write(data) })
+      unsubscribeExit = Events.On('terminal:exit', () => {
+        exited.value = true
+        term?.write('\r\n\x1b[2m[process exited]\x1b[0m\r\n')
+      })
+    }
+    const { cols, rows } = term
+    try {
+      await TerminalStart(
+        props.distro || '',
+        props.user || '',
+        props.cwd || '',
+        props.superUser || props.user === 'root',
+        cols,
+        rows,
+      )
+    } catch (e) {
+      term?.write(`\r\n\x1b[31m${String(e?.message || e)}\x1b[0m\r\n`)
+      exited.value = true
+    }
+  })
 }
 
 function doFit() {
@@ -108,7 +130,7 @@ function doFit() {
 }
 
 async function restart() {
-  await TerminalStop().catch(() => {})
+  if (!exited.value) return
   term?.reset()
   await startSession()
   term?.focus()
