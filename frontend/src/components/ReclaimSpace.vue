@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { HardDriveDownload, TriangleAlert, LoaderCircle, CircleCheck, X, ShieldAlert, RotateCw, Power } from '@lucide/vue'
-import * as App from '../../wailsjs/go/main/App'
-import { EventsOn, EventsOff } from '../../wailsjs/runtime/runtime'
+import { ReclaimSpace } from '../../bindings/ihu/app'
+import { Events } from '@wailsio/runtime'
 
 const props = defineProps({
   distro: String,
@@ -35,17 +35,17 @@ async function start() {
   errorMsg.value = ''
   emit('busy', true)
 
-  EventsOn(PROGRESS_EVENT, (msg) => { pushLog(msg) })
+  const unsubscribe = Events.On(PROGRESS_EVENT, (msg) => { pushLog(msg) })
 
   try {
-    const res = await App.ReclaimSpace(props.distro || '')
+    const res = await ReclaimSpace(props.distro || '')
     result.value = res
     phase.value = 'done'
   } catch (e) {
     errorMsg.value = String(e?.message || e || 'unknown error')
     phase.value = 'error'
   } finally {
-    EventsOff(PROGRESS_EVENT)
+    unsubscribe()
     emit('busy', false)
   }
 }
@@ -61,7 +61,7 @@ function retry() {
 }
 
 onBeforeUnmount(() => {
-  EventsOff(PROGRESS_EVENT)
+  unsubscribe()
 })
 
 function humanBytes(n) {

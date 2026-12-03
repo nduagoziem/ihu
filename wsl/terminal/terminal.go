@@ -10,12 +10,11 @@
 package terminal
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"sync"
 
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/sys/windows"
 )
 
@@ -29,15 +28,15 @@ const (
 // output to the frontend. Only one session is active at a time; starting a new
 // one replaces any existing session.
 type Terminal struct {
-	ctx     context.Context
+	app     *application.App
 	mu      sync.Mutex
 	pty     *conPTY
 	running bool
 }
 
-// New creates a Terminal bound to the Wails application context used for events.
-func New(ctx context.Context) *Terminal {
-	return &Terminal{ctx: ctx}
+// New creates a Terminal bound to the Wails application for events.
+func New(app *application.App) *Terminal {
+	return &Terminal{app: app}
 }
 
 // Start launches a fresh interactive bash session inside WSL, attached to a
@@ -112,7 +111,7 @@ func (t *Terminal) readLoop(p *conPTY) {
 	for {
 		n, err := p.outR.Read(buf)
 		if n > 0 {
-			wruntime.EventsEmit(t.ctx, EventData, string(buf[:n]))
+			t.app.Event.Emit(EventData, string(buf[:n]))
 		}
 		if err != nil {
 			break
@@ -127,7 +126,7 @@ func (t *Terminal) readLoop(p *conPTY) {
 	}
 	t.mu.Unlock()
 
-	wruntime.EventsEmit(t.ctx, EventExit)
+	t.app.Event.Emit(EventExit)
 }
 
 // buildArgs assembles the wsl.exe argument vector (argv[0] included) mirroring

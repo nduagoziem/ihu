@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { ChevronLeft, ChevronRight, ChevronDown, Check, Home, Eye, RefreshCw, Image as ImageIcon, Terminal, BookOpen, Shield, HardDriveDownload, Download, Loader2 } from '@lucide/vue'
-import * as App from '../../wailsjs/go/main/App'
+import { ListDistros, ListUsers, SetDefaultLinuxDistro, TogglePinnedFolder, SetBackground, HomePath, DefaultHomePath, ListDir, ReadFile, ReadFileBase64, RunWSLCommand, CheckForUpdate, InstallUpdate, RestartApp, AppVersion, ReclaimSpace, GetStats, GetConfig } from '../../bindings/ihu/app'
 import { useToast } from '../composables/useToast'
 
 const props = defineProps({
@@ -27,12 +27,12 @@ const { notify } = useToast()
 
 onMounted(async () => {
   try {
-    distros.value = await App.ListDistros()
+    distros.value = await ListDistros()
   } catch (e) {
     notify('Could not list WSL distros: ' + errStr(e))
   }
   try {
-    users.value = await App.ListUsers()
+    users.value = await ListUsers()
   } catch (e) {
     notify('Could not list users: ' + errStr(e))
   }
@@ -58,7 +58,7 @@ async function chooseUser(u) {
   emit('update:user', u)
   emit('update:super-user', u === 'root')
   try {
-    const home = await App.HomePath(u)
+    const home = await HomePath(u)
     emit('navigate', home)
     emit('refresh')
   } catch (e) {
@@ -77,7 +77,7 @@ async function chooseDistro(d) {
 async function setDefaultDistro(distro = props.currentDistro) {
   if (!distro) return
   try {
-    const cfg = await App.SetDefaultLinuxDistro(distro)
+    const cfg = await SetDefaultLinuxDistro(distro)
     if (cfg) emit('config-update', { defaultLinuxDistro: cfg.defaultLinuxDistro })
   } catch (e) {
     notify('Could not set default distro: ' + errStr(e))

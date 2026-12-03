@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Wails CLI
         run: |
-          go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
       - name: Install WiX Toolset
         run: |
@@ -66,27 +66,21 @@ jobs:
           $binary = "ihu"
 
           foreach ($arch in @("amd64", "arm64")) {
+            $goArch = if ($arch -eq "amd64") { "amd64" } else { "arm64" }
             $msiArch = if ($arch -eq "amd64") { "x64" } else { "arm64" }
-            $sourceDir = Join-Path $PWD "dist/${projectName}_${version}_windows_${arch}"
-            $zipFile = Join-Path $PWD "dist/${projectName}_${version}_windows_${arch}.zip"
+            $sourceDir = Join-Path $PWD "dist/${projectName}_${version}_windows_${goArch}"
+            $zipFile = Join-Path $PWD "dist/${projectName}_${version}_windows_${goArch}.zip"
             $outFile = "dist/${projectName}_${version}_windows_${msiArch}.msi"
             $iconFile = Join-Path $PWD "build/windows/icon.ico"
 
             New-Item -ItemType Directory -Force -Path $sourceDir | Out-Null
 
-            wails build `
-              -clean `
-              -s `
-              -nopackage `
-              -platform "windows/$arch" `
-              -o "$binary" `
-              -ldflags "-s -w -X main.currentVersion=$tag"
+            $env:GOOS = "windows"
+            $env:GOARCH = $goArch
+            $env:CGO_ENABLED = "1"
+            $ldflags = "-s -w -X main.currentVersion=$tag"
+            go build -ldflags "$ldflags" -o "$sourceDir/$binary.exe" .
 
-            $builtExe = "build/bin/$binary"
-            if (-not (Test-Path $builtExe)) {
-              $builtExe = "build/bin/$binary.exe"
-            }
-            Copy-Item -Path $builtExe -Destination "$sourceDir/$binary.exe" -Force
             Copy-Item -Path "README.md" -Destination "$sourceDir/README.md" -Force
             Copy-Item -Path "COPYING" -Destination "$sourceDir/COPYING" -Force
 

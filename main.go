@@ -7,12 +7,10 @@ import (
 	"fmt"
 	"ihu/config"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-//go:embed all:frontend/dist
+//go:embed frontend/dist
 var assets embed.FS
 
 func init() {
@@ -22,24 +20,23 @@ func init() {
 }
 
 func main() {
-	// Create an instance of the app structure
-	app := NewApp()
-
 	// Create application with options
-	err := wails.Run(&options.App{
-		Title:  "ihu",
-		Width:  1024,
-		Height: 768,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		OnStartup:  app.startup,
-		OnShutdown: app.shutdown,
-		Bind: []interface{}{
-			app,
+	wailsApp := application.New(application.Options{
+		Name: "ihu",
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
 		},
 	})
 
+	wailsApp.RegisterService(application.NewService(NewApp(wailsApp)))
+
+	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:  "ihu",
+		Width:  1024,
+		Height: 768,
+	})
+
+	err := wailsApp.Run()
 	if err != nil {
 		println("Error:", err.Error())
 	}

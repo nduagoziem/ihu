@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch, onMounted, computed } from 'vue'
 import { X, Save, FileText } from '@lucide/vue'
-import * as App from '../../wailsjs/go/main/App'
+import { ReadFileAs, WriteFileAs } from '../../bindings/ihu/app'
 import hljs from 'highlight.js'
 
 const props = defineProps({
@@ -54,7 +54,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    content.value = await App.ReadFileAs(props.file.path, props.currentDistro || '', props.currentUser || '', isElevated())
+    content.value = await ReadFileAs(props.file.path, props.currentDistro || '', props.currentUser || '', isElevated())
     edited.value = content.value
     dirty.value = false
   } catch (e) {
@@ -79,7 +79,7 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    await App.WriteFileAs(props.file.path, edited.value, props.currentDistro || '', props.currentUser || '', isElevated())
+    await WriteFileAs(props.file.path, edited.value, props.currentDistro || '', props.currentUser || '', isElevated())
     content.value = edited.value
     dirty.value = false
   } catch (e) {

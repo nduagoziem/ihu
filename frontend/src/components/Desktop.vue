@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { Folder, FileText, FileCode, FileImage, File, Pin, PinOff, Pencil, Eye, ChevronRight, Trash2, FolderOpen, Loader2 } from '@lucide/vue'
-import * as App from '../../wailsjs/go/main/App'
+import { ListDirAs, DeleteFileAs, DeleteDirAs } from '../../bindings/ihu/app'
 import { useToast } from '../composables/useToast'
 
 const props = defineProps({
@@ -34,7 +34,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const nextEntries = await App.ListDirAs(props.cwd, props.currentDistro || '', props.currentUser || '', props.superUser || props.currentUser === 'root')
+    const nextEntries = await ListDirAs(props.cwd, props.currentDistro || '', props.currentUser || '', props.superUser || props.currentUser === 'root')
     if (id !== loadId) return
     entries.value = nextEntries
     selected.value = null
@@ -157,9 +157,9 @@ async function confirmDelete() {
   try {
     const elevated = props.superUser || props.currentUser === 'root'
     if (entry.isDir) {
-      await App.DeleteDirAs(entry.path, props.currentDistro || '', props.currentUser || '', elevated)
+      await DeleteDirAs(entry.path, props.currentDistro || '', props.currentUser || '', elevated)
     } else {
-      await App.DeleteFileAs(entry.path, props.currentDistro || '', props.currentUser || '', elevated)
+      await DeleteFileAs(entry.path, props.currentDistro || '', props.currentUser || '', elevated)
     }
     if (entry.isDir && isPinned(entry.path)) {
       emit('toggle-pin', entry.path)

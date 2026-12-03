@@ -11,50 +11,51 @@ import (
 	"ihu/wsl/janitor"
 	"ihu/wsl/terminal"
 
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 var currentVersion = "v1.1.0"
 
 // App struct
 type App struct {
-	ctx      context.Context
+	app      *application.App
 	boot     *boot.BootWSL
 	terminal *terminal.Terminal
 }
 
 // NewApp creates a new App application struct
-func NewApp() *App {
+func NewApp(app *application.App) *App {
 	return &App{
-		boot: boot.Session,
+		app:   app,
+		boot:  boot.Session,
 	}
 }
 
-// startup is called when the app starts. The context is saved
-// so we can call the runtime methods.
-func (a *App) startup(ctx context.Context) {
-	a.ctx = ctx
-	a.terminal = terminal.New(ctx)
+// ServiceStartup is called when the service starts up.
+func (a *App) ServiceStartup(ctx context.Context, options application.ServiceOptions) error {
+	a.terminal = terminal.New(a.app)
 	if a.boot == nil {
 		a.boot = &boot.BootWSL{}
 	}
 	if _, err := a.boot.Boot(); err != nil {
 		fmt.Println("boot:", err)
 	}
+	return nil
 }
 
-// shutdown closes the live WSL session when the window is closing.
-func (a *App) shutdown(ctx context.Context) {
+// ServiceShutdown is called when the service shuts down.
+func (a *App) ServiceShutdown() error {
 	if a.terminal != nil {
 		_ = a.terminal.Stop()
 	}
 	if a.boot != nil {
 		a.boot.Close()
-		return
+		return nil
 	}
 	if boot.Session != nil {
 		boot.Session.Close()
 	}
+	return nil
 }
 
 // --- App update -----------------------------------------------------------
@@ -75,8 +76,8 @@ func (a *App) RestartApp() error {
 	if err := appupdate.Restart(); err != nil {
 		return err
 	}
-	if a.ctx != nil {
-		wruntime.Quit(a.ctx)
+	if a.app != nil {
+		a.app.Quit()
 	}
 	return nil
 }
@@ -220,8 +221,8 @@ func (a *App) ReadFileBase64As(path, distro, user string, elevated bool) (string
 // "janitor:progress" event.
 func (a *App) ReclaimSpace(distro string) (*janitor.Result, error) {
 	return janitor.Clean(distro, func(msg string) {
-		if a.ctx != nil {
-			wruntime.EventsEmit(a.ctx, "janitor:progress", msg)
+		if a.app != nil {
+			a.app.Event.Emit("janitor:progress", msg)
 		}
 	})
 }

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch, onMounted, computed } from 'vue'
 import { X, FileText, Loader2 } from '@lucide/vue'
-import * as App from '../../wailsjs/go/main/App'
+import { ReadFileAs, ReadFileBase64As } from '../../bindings/ihu/app'
 
 const props = defineProps({
   file: Object,
@@ -56,7 +56,7 @@ async function load() {
       await loadDocx()
     } else {
       kind.value = 'text'
-      textContent.value = await App.ReadFileAs(props.file.path, props.currentDistro || '', props.currentUser || '', isElevated())
+      textContent.value = await ReadFileAs(props.file.path, props.currentDistro || '', props.currentUser || '', isElevated())
     }
   } catch (err) {
     error.value = String(err?.message || err || 'Failed to open file')
@@ -96,7 +96,7 @@ async function loadDocx() {
   docHtml.value = result.value
 }
 function readBase64(path) {
-  return App.ReadFileBase64As(path, props.currentDistro || '', props.currentUser || '', isElevated())
+  return ReadFileBase64As(path, props.currentDistro || '', props.currentUser || '', isElevated())
 }
 function isElevated() {
   return props.superUser || props.currentUser === 'root'

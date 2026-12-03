@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue'
 import { Folder, Pin, PinOff, Home, Star, Clock } from '@lucide/vue'
-import * as App from '../../wailsjs/go/main/App'
+import { HomePath } from '../../bindings/ihu/app'
 import { useToast } from '../composables/useToast'
 
 const props = defineProps({
@@ -18,14 +18,14 @@ const { notify } = useToast()
 
 onMounted(async () => {
   try {
-    homePath.value = await App.HomePath(props.currentUser)
+    homePath.value = await HomePath(props.currentUser)
   } catch (e) {
     notify(errStr(e))
   }
 })
 watch(() => props.currentUser, async (u) => {
   try {
-    homePath.value = await App.HomePath(u)
+    homePath.value = await HomePath(u)
   } catch (e) {
     notify(errStr(e))
   }

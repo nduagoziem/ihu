@@ -4,8 +4,8 @@ import { X, Trash2, RotateCw } from '@lucide/vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import * as App from '../../wailsjs/go/main/App'
-import { EventsOn, EventsOff } from '../../wailsjs/runtime/runtime'
+import { TerminalStart, TerminalWrite, TerminalResize, TerminalStop } from '../../bindings/ihu/app'
+import { Events } from '@wailsio/runtime'
 
 const props = defineProps({
   cwd: String,
@@ -54,11 +54,11 @@ onMounted(async () => {
   fit.fit()
 
   // Keystrokes (including Ctrl-C as 0x03) flow straight to the pseudoconsole.
-  term.onData((d) => { App.TerminalWrite(d).catch(() => {}) })
+  term.onData((d) => { TerminalWrite(d).catch(() => {}) })
 
   // Pseudoconsole output — raw ANSI/VT bytes — written verbatim to xterm.
-  EventsOn('terminal:data', (chunk) => { term?.write(chunk) })
-  EventsOn('terminal:exit', () => {
+  const unsubscribeData = Events.On('terminal:data', (chunk) => { term?.write(chunk) })
+  const unsubscribeExit = Events.On('terminal:exit', () => {
     exited.value = true
     term?.write('\r\n\x1b[2m[process exited]\x1b[0m\r\n')
   })
@@ -73,10 +73,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   disposed = true
-  EventsOff('terminal:data')
-  EventsOff('terminal:exit')
+  unsubscribeData()
+  unsubscribeExit()
   resizeObserver?.disconnect()
-  App.TerminalStop().catch(() => {})
+  TerminalStop().catch(() => {})
   term?.dispose()
   term = null
 })
@@ -85,7 +85,7 @@ async function startSession() {
   exited.value = false
   const { cols, rows } = term
   try {
-    await App.TerminalStart(
+    await TerminalStart(
       props.distro || '',
       props.user || '',
       props.cwd || '',
@@ -103,12 +103,12 @@ function doFit() {
   if (disposed || !fit || !term) return
   try {
     fit.fit()
-    App.TerminalResize(term.cols, term.rows).catch(() => {})
+    TerminalResize(term.cols, term.rows).catch(() => {})
   } catch { /* element not measurable yet */ }
 }
 
 async function restart() {
-  await App.TerminalStop().catch(() => {})
+  await TerminalStop().catch(() => {})
   term?.reset()
   await startSession()
   term?.focus()

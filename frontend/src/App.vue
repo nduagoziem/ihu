@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Download, Loader2, X, RefreshCw } from '@lucide/vue'
-import * as App from '../wailsjs/go/main/App'
+import { GetConfig, ListDistros, ListUsers, DefaultHomePath, ListDir, ReadFile, ReadFileBase64, RunWSLCommand, CheckForUpdate, InstallUpdate, RestartApp, AppVersion, TerminalStart, TerminalWrite, TerminalResize, TerminalStop } from '../bindings/ihu/app'
 import { useToast } from './composables/useToast'
 import ToastStack from './components/ToastStack.vue'
 import SystemStats from './components/SystemStats.vue'
@@ -90,7 +90,7 @@ const desktopStyle = computed(() => {
 onMounted(async () => {
   showPendingUpdateToast()
   try {
-    const cfg = await App.GetConfig()
+    const cfg = await GetConfig()
     if (cfg) Object.assign(config, cfg)
   } catch (e) {
     notify('Could not load your saved settings: ' + errMsg(e))
@@ -179,7 +179,7 @@ function openInViewer(file) {
 
 async function onTogglePin(path) {
   try {
-    const cfg = await App.TogglePinnedFolder(path)
+    const cfg = await TogglePinnedFolder(path)
     if (cfg) Object.assign(config, cfg)
   } catch (e) {
     notify('Could not update pinned folders: ' + errMsg(e))
@@ -187,7 +187,7 @@ async function onTogglePin(path) {
 }
 async function onSetBackground(image, mode) {
   try {
-    const cfg = await App.SetBackground(image, mode)
+    const cfg = await SetBackground(image, mode)
     if (cfg) Object.assign(config, cfg)
     bgRefresh.value++
     ui.showBackgroundPicker = false
@@ -201,7 +201,7 @@ async function onConfigUpdate(partial) {
 }
 async function navigateHome() {
   try {
-    const home = await App.HomePath(currentUser.value)
+    const home = await HomePath(currentUser.value)
     navigateTo(home || "/")
   } catch (e) {
     notify(errMsg(e))
@@ -209,7 +209,7 @@ async function navigateHome() {
 }
 async function navigateDefaultHome() {
   try {
-    const home = await App.DefaultHomePath()
+    const home = await DefaultHomePath()
     currentUser.value = home?.user
     superUser.value = currentUser.value === 'root'
     navigateTo(home?.home)
@@ -248,7 +248,7 @@ async function onReclaimClosed() {
 }
 async function refreshSystemStats() {
   try {
-    systemStats.value = await App.GetStats()
+    systemStats.value = await GetStats()
   } catch (e) {
     notify('Could not read system stats: ' + errMsg(e))
   }
@@ -258,7 +258,7 @@ async function checkForUpdate() {
   if (checkingUpdate.value || installingUpdate.value) return
   checkingUpdate.value = true
   try {
-    const info = await App.CheckForUpdate()
+    const info = await CheckForUpdate()
     updateInfo.value = info
     if (info?.available) {
       ui.showUpdate = true
@@ -281,7 +281,7 @@ async function installUpdate() {
   if (installingUpdate.value) return
   installingUpdate.value = true
   try {
-    const result = await App.InstallUpdate()
+    const result = await InstallUpdate()
     if (!result?.restartRequired) {
       ui.showUpdate = false
       notify(result?.message || 'No updates available.', 'success')
@@ -293,7 +293,7 @@ async function installUpdate() {
       installedAt: Date.now(),
     }))
     notify('Update installed. Restarting...', 'success')
-    await App.RestartApp()
+    await RestartApp()
   } catch (e) {
     localStorage.removeItem(updateRestartKey)
     notify('Could not install update: ' + errMsg(e))
