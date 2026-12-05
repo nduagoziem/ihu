@@ -1,3 +1,11 @@
+<!--
+SPDX-License-Identifier: GPL-3.0-only
+
+This file is part of ihu and is licensed under the GNU General Public License,
+version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
+license text.
+-->
+
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { Folder, FileText, FileCode, FileImage, File, Pin, PinOff, Pencil, Eye, ChevronRight, Trash2, FolderOpen, Loader2 } from '@lucide/vue'

@@ -1,3 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// This file is part of ihu and is licensed under the GNU General Public License,
+// version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
+// license text.
+
 // Package wsl exposes filesystem and distro operations through the live
 // interactive WSL bash session managed by the boot package.
 // This is the core of the application.

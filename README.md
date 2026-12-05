@@ -1,6 +1,6 @@
 # ihu
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
 
 **A visual desktop for WSL2.**
 
@@ -121,4 +121,4 @@ Built with the [Wails](https://wails.io/) Vue template.
 
 ## License
 
-Licensed under the [GNU GPL v3](LICENSE).
+Licensed under the [GNU General Public License, version 3](COPYING) (`GPL-3.0-only`).

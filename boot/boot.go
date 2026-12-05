@@ -1,4 +1,11 @@
-// Package boot manages the lifecycle of the WSL2 environment. It provides three main functionalities: booting a long-lived WSL session, running commands in that session, and closing the session.
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// This file is part of ihu and is licensed under the GNU General Public License,
+// version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
+// license text.
+
+// Package boot manages the lifecycle of the WSL2 environment.
+// It provides three main functionalities: booting a long-lived WSL session, running commands in that session, and closing the session.
 package boot
 
 import (

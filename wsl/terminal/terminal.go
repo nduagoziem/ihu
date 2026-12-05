@@ -1,3 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// This file is part of ihu and is licensed under the GNU General Public License,
+// version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
+// license text.
+
 // Package terminal is a PTY (Pseudo-Terminal) that provides an interface for running linux commands directly on the app.
 //
 // The shell session here is different from the WSL2 shell session in boot/boot.go. The WSL2 shell session in boot/boot.go is a long-lived session that runs commands in the background for visualizing the WSL2 environment, while the terminal shell session is a short-lived session where users can run linux commands in the foreground.
