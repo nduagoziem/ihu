@@ -92,7 +92,7 @@ jobs:
 
             Compress-Archive -Path "$sourceDir/*" -DestinationPath $zipFile -Force
 
-            wix build windows/app.wxs `
+            wix build build/windows/app.wxs `
               -arch $msiArch `
               -d ProjectName=$projectName `
               -d Version=$version `
