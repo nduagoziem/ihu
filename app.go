@@ -10,9 +10,9 @@ import (
 	"context"
 	"fmt"
 
-	"ihu/appupdate"
 	"ihu/boot"
-	"ihu/config"
+	"ihu/internal/appupdate"
+	"ihu/internal/config"
 	"ihu/wsl"
 	"ihu/wsl/janitor"
 	"ihu/wsl/terminal"

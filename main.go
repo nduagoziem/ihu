@@ -11,7 +11,8 @@ package main
 import (
 	"embed"
 	"fmt"
-	"ihu/config"
+
+	"ihu/internal/config"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )

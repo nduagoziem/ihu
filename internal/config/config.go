@@ -4,7 +4,7 @@
 // version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
 // license text.
 
-// Package config provides the functionalities for creating, reading and updating the app app configuration for the WSL2 environment.
+// Package config stores ihu preferences for the current Windows user.
 package config
 
 import (

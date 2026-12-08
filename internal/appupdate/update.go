@@ -4,8 +4,7 @@
 // version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
 // license text.
 
-// package appupdate is responsible for fetching updates from Github Releases
-// and updating the app to the latest version.
+// Package appupdate checks GitHub Releases and updates the Windows executable.
 package appupdate
 
 import (
