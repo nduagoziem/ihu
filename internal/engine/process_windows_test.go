@@ -4,7 +4,7 @@
 // version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
 // license text.
 
-package boot
+package engine
 
 import (
 	"os"
@@ -15,7 +15,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func TestHideTerminalApps(t *testing.T) {
+func TestHideConsole(t *testing.T) {
 	const probe = "IHU_TEST_CONSOLE_PROBE"
 	if os.Getenv(probe) == "1" {
 		getConsoleWindow := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleWindow")
@@ -25,10 +25,10 @@ func TestHideTerminalApps(t *testing.T) {
 		return
 	}
 
-	cmd := exec.Command(os.Args[0], "-test.run=^TestHideTerminalApps$")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestHideConsole$")
 	cmd.Env = append(os.Environ(), probe+"=1")
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_PROCESS_GROUP}
-	HideTerminalApps(cmd)
+	HideConsole(cmd)
 	if cmd.SysProcAttr.CreationFlags&windows.CREATE_NEW_PROCESS_GROUP == 0 {
 		t.Fatal("existing process creation flags were lost")
 	}

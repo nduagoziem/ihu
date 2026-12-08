@@ -18,12 +18,11 @@
 //  3. diskpart compact — shrink the (now unlocked) vhdx back down. This needs
 //     Administrator rights, so it is launched elevated via a UAC prompt.
 //
-// Afterwards the long-lived boot session is revived so the rest of the app keeps
+// Afterwards the background shell is restarted so the rest of the app keeps
 // working.
 package janitor
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -31,7 +30,7 @@ import (
 	"strings"
 	"time"
 
-	"ihu/boot"
+	"ihu/internal/engine"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -82,15 +81,12 @@ func Clean(distro string, onProgress ProgressFunc) (*Result, error) {
 
 	// Step 2: end our bash session cleanly, then shut down the whole VM. Closing
 	// the session alone does NOT release the vhdx handle — only --shutdown does.
-	sess := boot.Session
-	if sess != nil {
-		report("Closing background WSL session...")
-		sess.Close()
-	}
+	report("Closing background WSL session...")
+	wasRunning := engine.Background.Close()
 
 	report("Shutting down the WSL virtual machine...")
 	if err := runWSLShutdown(); err != nil {
-		reviveSession(sess, report)
+		reviveSession(wasRunning, report)
 		return nil, fmt.Errorf("failed to shut down WSL: %w", err)
 	}
 
@@ -105,15 +101,14 @@ func Clean(distro string, onProgress ProgressFunc) (*Result, error) {
 	// Step 3: compact the vhdx via diskpart (elevated → triggers a UAC prompt).
 	report("Compacting virtual disk (needs administrator; this can take a while)...")
 	if err := compactVhdx(vhdxPath); err != nil {
-		reviveSession(sess, report)
+		reviveSession(wasRunning, report)
 		return nil, fmt.Errorf("compaction failed: %w", err)
 	}
 
 	after := fileSize(vhdxPath)
 
-	// Step 4: revive the SAME session struct so the stats poller, file browser,
-	// and any cached *boot.BootWSL pointer (App.boot) keep working.
-	reviveSession(sess, report)
+	// Step 4: restore the shell used by file operations and stats.
+	reviveSession(wasRunning, report)
 
 	res := &Result{VhdxPath: vhdxPath, BeforeBytes: before, AfterBytes: after}
 	if before > 0 && after > 0 && before > after {
@@ -123,14 +118,12 @@ func Clean(distro string, onProgress ProgressFunc) (*Result, error) {
 	return res, nil
 }
 
-// reviveSession restarts the same boot session struct that was closed, keeping
-// the package-global boot.Session and any external pointer to it valid.
-func reviveSession(sess *boot.BootWSL, report func(string, ...any)) {
-	if sess == nil {
+func reviveSession(wasRunning bool, report func(string, ...any)) {
+	if !wasRunning {
 		return
 	}
 	report("Restarting background WSL session...")
-	if _, err := sess.Boot(); err != nil {
+	if err := engine.Background.Start(); err != nil {
 		report("warning: could not restart WSL session: %v", err)
 	}
 }
@@ -138,23 +131,15 @@ func reviveSession(sess *boot.BootWSL, report func(string, ...any)) {
 // runFstrim marks freed blocks inside the target distro as unused. It runs as
 // root through wsl.exe so it does not depend on the long-lived bash session.
 func runFstrim(distro string) (string, error) {
-	args := []string{}
-	if d := strings.TrimSpace(distro); d != "" && d != "default" {
-		args = append(args, "-d", d)
-	}
-	args = append(args, "-u", "root", "--", "fstrim", "-v", "/")
-
-	cmd := exec.Command("wsl.exe", args...)
-	boot.HideTerminalApps(cmd)
-	out, err := cmd.CombinedOutput()
-	return strings.TrimSpace(cleanWSLBytes(out)), err
+	args := engine.SelectionArgs(strings.TrimSpace(distro), "root", false)
+	args = append(args, "--", "fstrim", "-v", "/")
+	out, err := engine.WSLCommand(args...).CombinedOutput()
+	return strings.TrimSpace(engine.CleanOutput(out)), err
 }
 
 // runWSLShutdown terminates the WSL2 utility VM, releasing all vhdx handles.
 func runWSLShutdown() error {
-	cmd := exec.Command("wsl.exe", "--shutdown")
-	boot.HideTerminalApps(cmd)
-	return cmd.Run()
+	return engine.WSLCommand("--shutdown").Run()
 }
 
 // waitForFileUnlocked polls until the vhdx can be opened with exclusive access
@@ -221,7 +206,7 @@ func runElevatedDiskpart(scriptPath string) error {
 	)
 
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", psScript)
-	boot.HideTerminalApps(cmd)
+	engine.HideConsole(cmd)
 
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -345,15 +330,6 @@ func fileSize(p string) int64 {
 		return 0
 	}
 	return info.Size()
-}
-
-// cleanWSLBytes strips the UTF-16/UTF-8 BOM and embedded NUL bytes that wsl.exe
-// management output carries, yielding plain text.
-func cleanWSLBytes(b []byte) string {
-	b = bytes.TrimPrefix(b, []byte{0xff, 0xfe})
-	b = bytes.TrimPrefix(b, []byte{0xfe, 0xff})
-	s := strings.ReplaceAll(string(b), "\x00", "")
-	return strings.TrimPrefix(s, "\ufeff")
 }
 
 // humanBytes renders a byte count in binary units (KiB, MiB, ...).

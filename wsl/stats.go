@@ -9,11 +9,12 @@ package wsl
 import (
 	"bufio"
 	"fmt"
-	"ihu/boot"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
+
+	"ihu/internal/engine"
 )
 
 type SystemStats struct {
@@ -57,7 +58,7 @@ func GetStats() *SystemStats {
 }
 
 func getArch() string {
-	if out, err := runOnSession("uname -m"); err == nil && out != "" {
+	if out, err := engine.Background.RunCommand("uname -m"); err == nil && out != "" {
 		return out
 	}
 	return runtime.GOARCH
@@ -84,7 +85,7 @@ func getCPUUsage() (int, error) {
 }
 
 func getMemoryUsage() (int, error) {
-	out, err := runOnSession("cat /proc/meminfo")
+	out, err := engine.Background.RunCommand("cat /proc/meminfo")
 	if err != nil {
 		return 0, err
 	}
@@ -113,7 +114,7 @@ func getMemoryUsage() (int, error) {
 }
 
 func getDiskUsage() (int, error) {
-	out, err := runOnSession("df -P /")
+	out, err := engine.Background.RunCommand("df -P /")
 	if err != nil {
 		return 0, err
 	}
@@ -141,14 +142,14 @@ func getTimestamp() string {
 }
 
 func getDistro() string {
-	if out, err := runOnSession(". /etc/os-release 2>/dev/null && printf '%s' \"$PRETTY_NAME\""); err == nil && out != "" {
+	if out, err := engine.Background.RunCommand(". /etc/os-release 2>/dev/null && printf '%s' \"$PRETTY_NAME\""); err == nil && out != "" {
 		return out
 	}
 	return "unknown"
 }
 
 func getKernel() string {
-	if out, err := runOnSession("uname -r"); err == nil && out != "" {
+	if out, err := engine.Background.RunCommand("uname -r"); err == nil && out != "" {
 		return out
 	}
 	return "unknown"
@@ -160,7 +161,7 @@ type cpuSample struct {
 }
 
 func readProcStat() (cpuSample, error) {
-	out, err := runOnSession("cat /proc/stat")
+	out, err := engine.Background.RunCommand("cat /proc/stat")
 	if err != nil {
 		return cpuSample{}, err
 	}
@@ -187,13 +188,6 @@ func readProcStat() (cpuSample, error) {
 		}
 	}
 	return sample, nil
-}
-
-func runOnSession(cmdStr string) (string, error) {
-	if boot.Session == nil {
-		return "", fmt.Errorf("active session instance not bound yet")
-	}
-	return boot.Session.RunCommand(cmdStr)
 }
 
 func clampPercent(value int) int {

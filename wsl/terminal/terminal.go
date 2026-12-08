@@ -4,21 +4,22 @@
 // version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
 // license text.
 
-// Package terminal is a PTY (Pseudo-Terminal) that provides an interface for running linux commands directly on the app.
-//
-// The shell session here is different from the WSL2 shell session in boot/boot.go. The WSL2 shell session in boot/boot.go is a long-lived session that runs commands in the background for visualizing the WSL2 environment, while the terminal shell session is a short-lived session where users can run linux commands in the foreground.
+// Package terminal manages the interactive WSL shell in the desktop drawer.
+// It shares distro and user selection with the engine, but not its background shell.
 //
 // The session is backed by a Windows ConPTY (see conpty_windows.go). Attaching
 // `wsl.exe` to a pseudoconsole gives it a real TTY, so WSL2 allocates a genuine
 // Linux pty inside the distro. That is what makes Ctrl-C (SIGINT), isatty()
 // detection, and \r-based progress output (curl, dnf) behave correctly —
-// something the pipe-backed boot session cannot do.
+// something the pipe-backed background session cannot do.
 package terminal
 
 import (
 	"fmt"
 	"strings"
 	"sync"
+
+	"ihu/internal/engine"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/sys/windows"
@@ -47,8 +48,7 @@ func New(app *application.App) *Terminal {
 
 // Start launches a fresh interactive bash session inside WSL, attached to a
 // pseudoconsole of the given size. Any previously running session is torn down
-// first. distro/user/elevated mirror the semantics of wsl.RunCommandAs; cwd, if
-// set, becomes the shell's starting directory via `wsl.exe --cd`.
+// first. If set, cwd becomes the shell's starting directory via `wsl.exe --cd`.
 func (t *Terminal) Start(distro, user, cwd string, elevated bool, cols, rows int) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -157,28 +157,12 @@ func (t *Terminal) readLoop(p *conPTY) {
 	}
 }
 
-// buildArgs assembles the wsl.exe argument vector (argv[0] included) mirroring
-// wsl.RunCommandAs: an explicit distro when not the default, the resolved user,
-// an optional starting directory, then a clean interactive bash.
+// buildArgs includes argv[0] because ConPTY takes a Windows command line.
 func buildArgs(distro, user, cwd string, elevated bool) []string {
-	args := []string{"wsl.exe"}
-	if d := strings.TrimSpace(distro); d != "" && d != "default" {
-		args = append(args, "-d", d)
-	}
-	if u := commandUser(user, elevated); u != "" {
-		args = append(args, "-u", u)
-	}
+	args := append([]string{"wsl.exe"}, engine.SelectionArgs(strings.TrimSpace(distro), user, elevated)...)
 	if c := strings.TrimSpace(cwd); c != "" {
 		args = append(args, "--cd", c)
 	}
 	args = append(args, "--", "bash", "--noprofile", "--norc", "-i")
 	return args
-}
-
-// commandUser resolves the effective login user, matching wsl.commandUser.
-func commandUser(user string, elevated bool) string {
-	if elevated || user == "root" {
-		return "root"
-	}
-	return strings.TrimSpace(user)
 }

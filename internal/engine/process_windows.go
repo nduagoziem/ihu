@@ -4,7 +4,7 @@
 // version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
 // license text.
 
-package boot
+package engine
 
 import (
 	"os/exec"
@@ -13,12 +13,15 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// HideTerminalApps disables a terminal window from popping up when the app is launched or used.
-//
-// Terminal apps usually pop up a window when the app is launched, which is not desirable for GUI apps. If they are exited, the app stops functioning because it uses the shell session under the hood.
-//
-// Better to keep them hidden and let the app manage them in the background.
-func HideTerminalApps(cmd *exec.Cmd) {
+// WSLCommand prepares a pipe-backed wsl.exe command without a console window.
+func WSLCommand(args ...string) *exec.Cmd {
+	cmd := exec.Command("wsl.exe", args...)
+	HideConsole(cmd)
+	return cmd
+}
+
+// HideConsole hides a Windows helper's console without discarding other creation flags.
+func HideConsole(cmd *exec.Cmd) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}

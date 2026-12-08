@@ -10,9 +10,9 @@ import (
 	"context"
 	"fmt"
 
-	"ihu/boot"
 	"ihu/internal/appupdate"
 	"ihu/internal/config"
+	"ihu/internal/engine"
 	"ihu/wsl"
 	"ihu/wsl/janitor"
 	"ihu/wsl/terminal"
@@ -25,26 +25,19 @@ var currentVersion = "v1.1.0"
 // App struct
 type App struct {
 	app      *application.App
-	boot     *boot.BootWSL
 	terminal *terminal.Terminal
 }
 
 // NewApp creates a new App application struct
 func NewApp(app *application.App) *App {
-	return &App{
-		app:   app,
-		boot:  boot.Session,
-	}
+	return &App{app: app}
 }
 
 // ServiceStartup is called when the service starts up.
 func (a *App) ServiceStartup(ctx context.Context, options application.ServiceOptions) error {
 	a.terminal = terminal.New(a.app)
-	if a.boot == nil {
-		a.boot = &boot.BootWSL{}
-	}
-	if _, err := a.boot.Boot(); err != nil {
-		fmt.Println("boot:", err)
+	if err := engine.Background.Start(); err != nil {
+		fmt.Println("background WSL shell:", err)
 	}
 	return nil
 }
@@ -54,13 +47,7 @@ func (a *App) ServiceShutdown() error {
 	if a.terminal != nil {
 		_ = a.terminal.Stop()
 	}
-	if a.boot != nil {
-		a.boot.Close()
-		return nil
-	}
-	if boot.Session != nil {
-		boot.Session.Close()
-	}
+	engine.Background.Close()
 	return nil
 }
 
@@ -186,14 +173,7 @@ func (a *App) DeleteDirAs(path, distro, user string, elevated bool) error {
 
 // RunWSLCommand sends a command to the long-lived WSL shell and returns stdout/stderr.
 func (a *App) RunWSLCommand(command string) (string, error) {
-	session := a.boot
-	if session == nil {
-		session = boot.Session
-	}
-	if session == nil {
-		return "", fmt.Errorf("wsl session is not initialized")
-	}
-	out, err := session.RunCommand(command)
+	out, err := engine.Background.RunCommand(command)
 	if err != nil && out != "" {
 		return out, nil
 	}

@@ -4,9 +4,13 @@
 // version 3. It is distributed WITHOUT ANY WARRANTY. See COPYING for the full
 // license text.
 
-// Package boot manages the lifecycle of the WSL2 environment.
-// It provides three main functionalities: booting a long-lived WSL session, running commands in that session, and closing the session.
-package boot
+// Package engine manages the lifecycle of the WSL2 environment.
+//
+// It provides three main functionalities: booting a long-lived WSL session,
+// running commands in that session, and closing the session.
+//
+// The interactive terminal owns its own pseudoconsole and does not share this shell.
+package engine
 
 import (
 	"bufio"
@@ -22,8 +26,9 @@ import (
 	"time"
 )
 
-// BootWSL represents the WSL boot process, managing long-lived streams.
-type BootWSL struct {
+// Session serializes commands over a persistent Bash process in the default
+// distribution. Its zero value is ready to start.
+type Session struct {
 	wslCmd       *exec.Cmd
 	input        io.WriteCloser
 	outputWriter io.Closer
@@ -31,23 +36,23 @@ type BootWSL struct {
 	mu           sync.Mutex // Prevents concurrent writes/reads on the single shell instance
 }
 
-// Global session instance so system_stats.go can access it cleanly
-var Session *BootWSL
+// Background is the shell shared by app features. Closing and restarting it
+// changes the process, not the session that callers use.
+var Background Session
 
-// Boot starts a persistent interactive bash shell session inside WSL.
-func (b *BootWSL) Boot() (string, error) {
+// Start opens the background shell unless it is already running.
+func (b *Session) Start() error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	var cmd *exec.Cmd
-	// Launching a clean interactive shell profile
-	cmd = exec.Command("wsl.exe", "sh", "-lc", "exec bash --noprofile --norc")
-
-	HideTerminalApps(cmd)
+	if b.wslCmd != nil {
+		return nil
+	}
+	cmd := WSLCommand("sh", "-lc", "exec bash --noprofile --norc")
 
 	inputPipe, err := cmd.StdinPipe()
 	if err != nil {
-		return "", err
+		return err
 	}
 
 	outputReader, outputWriter := io.Pipe()
@@ -56,26 +61,25 @@ func (b *BootWSL) Boot() (string, error) {
 
 	if err := cmd.Start(); err != nil {
 		_ = outputWriter.Close()
-		return "", err
+		_ = inputPipe.Close()
+		return err
 	}
 
 	b.wslCmd = cmd
 	b.input = inputPipe
 	b.outputWriter = outputWriter
 	b.reader = bufio.NewReader(outputReader)
-	Session = b // Set the global singleton
-
-	return "WSL Session initialized successfully", nil
+	return nil
 }
 
 // RunCommand sends a command to the live shell session and blocks until it reads the full response.
-func (b *BootWSL) RunCommand(cmdStr string) (string, error) {
+func (b *Session) RunCommand(cmdStr string) (string, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	if b.input == nil || b.reader == nil {
 		return "", fmt.Errorf("wsl session is not running")
 	}
-
-	b.mu.Lock()
-	defer b.mu.Unlock()
 
 	delimiter := "___IHU_CMD_DONE_" + randomToken() + "___"
 
@@ -115,13 +119,14 @@ func (b *BootWSL) RunCommand(cmdStr string) (string, error) {
 	return out, nil
 }
 
-// Close gracefully terminates the running WSL instance.
-func (b *BootWSL) Close() {
+// Close stops this shell, not WSL itself. It reports whether there was a shell
+// to stop so disk reclamation can restore it afterwards.
+func (b *Session) Close() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
 	if b.wslCmd == nil {
-		return
+		return false
 	}
 
 	if b.input != nil {
@@ -150,9 +155,7 @@ func (b *BootWSL) Close() {
 	b.input = nil
 	b.outputWriter = nil
 	b.reader = nil
-	if Session == b {
-		Session = nil
-	}
+	return true
 }
 
 // Random delimiter token generator.
