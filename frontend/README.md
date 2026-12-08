@@ -1,8 +1,11 @@
-# Vue 3 + Vite
+# ihu frontend
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs,
-check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+[ihu documentation](../README.md) / Development
 
-## Recommended IDE Setup
+The Vue 3 desktop starts in [src/App.vue](src/App.vue). Feature views are in
+[src/components/](src/components/) and call the Go service through the generated
+[Wails v3 bindings](bindings/ihu/app.js).
 
-- [VS Code](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar)
+Follow the [development guide](../docs/development.md) to install dependencies, run Vite with the
+desktop bridge, or rebuild the embedded assets. For how a Vue request reaches WSL, see
+[Architecture](../docs/architecture.md).

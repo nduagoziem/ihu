@@ -5,10 +5,10 @@ ihu is a Windows desktop app for WSL2, built with Go, Wails v3, and Vue 3/Vite. 
 ## Code map
 
 - `main.go` starts Wails and embeds `frontend/dist`. `app.go` exposes the `App` service to Vue and manages startup and shutdown.
-- `boot/` manages the persistent WSL shell used by background operations. The interactive terminal is a separate ConPTY session in `wsl/terminal/`.
-- `wsl/` handles filesystem operations, distro and user selection, and system stats. This is where every feature in this project lives.
-- `config/` stores app settings. 
-- `appupdate/` handles updates from GitHub Releases. Packaging lives in `.github/workflows/release.yml` and `windows/app.wxs`.
+- `internal/engine/` manages the background Bash session, scoped `wsl.exe` commands, path quoting, and hidden Windows helpers. It does not import feature packages.
+- `wsl/` owns the WSL features: `files.go`, `distros.go`, `users.go`, and `stats.go`. `wsl/terminal/` owns a separate ConPTY session; `wsl/janitor/` handles disk reclamation.
+- `internal/config/` stores Windows per-user settings. `internal/appupdate/` handles updates from GitHub Releases.
+- Windows packaging lives in `.github/workflows/release.yml` and `build/windows/app.wxs`. Documentation screenshots belong in `docs/images/`.
 - `frontend/src/App.vue` is the UI shell. Components live in `frontend/src/components/` and shared reactive helpers in `frontend/src/composables/`.
 
 ## Build and test
@@ -36,5 +36,5 @@ Review the generated diff and rebuild the frontend. Do not hand-edit generated b
 
 - Put new WSL capabilities in `wsl/<feature>/` and expose them through `app.go`. Keep implementation logic in the feature package and UI logic under `frontend/src/`.
 - Format Go changes with `gofmt` and match the `GPL-3.0-only` license headers in neighboring source files.
-- Reuse the existing WSL path quoting and command helpers. Preserve distro, user, and elevation arguments through the UI and Go bridge. For filesystem changes, verify a non-default distro or user and paths with spaces.
+- Reuse the engine's path quoting and command helpers. Preserve distro, user, and elevation arguments through the UI and Go bridge. For filesystem changes, verify a non-default distro or user and paths with spaces; see the opt-in WSL check in `docs/development.md`.
 - Use disposable files and a test WSL environment for destructive or elevated checks. Disk reclamation shuts down WSL and can prompt for Windows elevation. The tagged release workflow publishes artifacts; do not use it for local validation.
